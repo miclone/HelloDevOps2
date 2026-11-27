@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  pull_request: # Trigger the workflow on pull requests targeting the main branch
+    branches: [ main ]
+  push: # Trigger the workflow on pushes to the main branch
+    branches: [ main ]
+
+permissions:
+    contents: read
+
+jobs:
+  build-and-test:
+    name: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up .NET 11
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Restore
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore -c Release
+
+      - name: Test
+        run: dotnet test --no-build -c Release
