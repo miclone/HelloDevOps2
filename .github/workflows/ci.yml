@@ -94,6 +94,7 @@ jobs:
     
       - name: Create GitHub release
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release create "${GITHUB_REF_NAME}" --repos "${GITHUB_REPOSITORY}" --generate-notes --verify-tag"
+          GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+        run: gh release create "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --generate-notes --verify-tag
+        
         
