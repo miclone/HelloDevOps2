@@ -30,3 +30,29 @@ jobs:
 
       - name: Test
         run: dotnet test --no-build -c Release
+
+  docker:
+    name: docker
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t hellodevops2:ci .
+
+      - name: Smoke test the container
+        run: 
+            docker run -d --name app -p 8080:8080 hellodevops2:ci
+            for i in $(seq 1 30); do
+                if curl -fs http://localhost:8080/health; then
+                    echo ""
+                    echo "Container is healthy!"
+                    exit 0
+                fi
+                sleep 1
+            done
+            echo "Container did not become healthy"
+            docker logs app
+            exit 1
