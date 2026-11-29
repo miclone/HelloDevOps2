@@ -5,6 +5,7 @@ on:
     branches: [ main ]
   push: # Trigger the workflow on pushes to the main branch
     branches: [ main ]
+    tags: [ 'v*' ] # Trigger the workflow on version tags starting with 'v'
 
 permissions:
     contents: read
@@ -12,6 +13,7 @@ permissions:
 jobs:
   build-and-test:
     name: build-and-test
+    if: github.ref_type != 'tag' # Skip this job for tag events
     runs-on: ubuntu-latest
     steps:
       - name: Check out code
@@ -70,3 +72,28 @@ jobs:
             docker push "${IMAGE}:${TAG}"
             echo "Pushed ${IMAGE}:${TAG}"
           done
+
+  release:
+    name: release
+    if: github.ref_type == 'tag' # Only run this job for tag events
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - name: Promote the tested image to the version tag
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          SOURCE="$IMAGE:sha-${GITHUB_SHA::7}"
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          echo "Promoting ${SOURCE} to ${IMAGE}:${VERSION}"
+          docker pull "${SOURCE}"
+          docker tag "${SOURCE}" "${IMAGE}:${VERSION}"
+          docker push "${IMAGE}:${VERSION}"
+    
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "${GITHUB_REF_NAME}" --repos "${GITHUB_REPOSITORY}" --generate-notes --verify-tag"
+        
