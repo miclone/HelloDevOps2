@@ -43,7 +43,7 @@ jobs:
         run: docker build -t hellodevops2:ci .
 
       - name: Smoke test the container
-        run: 
+        run: |
             docker run -d --name app -p 8080:8080 hellodevops2:ci
             for i in $(seq 1 30); do
                 if curl -fs http://localhost:8080/health; then
