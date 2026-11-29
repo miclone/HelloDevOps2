@@ -35,6 +35,9 @@ jobs:
     name: docker
     needs: build-and-test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Check out code
         uses: actions/checkout@v7
@@ -56,3 +59,14 @@ jobs:
             echo "Container did not become healthy"
             docker logs app
             exit 1
+
+      - name: Push to GitHub Container Registry
+        if: github.event_name == 'push'
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for TAG in latest "sha-${GITHUB_SHA::7}"; do
+            docker tag hellodevops2:ci "${IMAGE}:${TAG}"
+            docker push "${IMAGE}:${TAG}"
+            echo "Pushed ${IMAGE}:${TAG}"
+          done
